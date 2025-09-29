@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>PPT 转图片</title>
+</head>
+<body>
+<h1>上传 PPT 转图片</h1>
+<input type="file" id="pptFile">
+<button onclick="uploadPpt()">上传转换</button>
+
+<div id="images"></div>
+
+<script>
+    function uploadPpt() {
+        const file = document.getElementById('pptFile').files[0];
+        if (!file) {
+            alert("请选择一个 PPT 文件");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        fetch('/api/ppt/toImage', {
+            method: 'POST',
+            body: formData
+        })
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('images');
+                container.innerHTML = '';
+                data.forEach(base64Img => {
+                    const img = document.createElement('img');
+                    img.src = base64Img; // 直接使用 Base64 字符串
+                    img.style.width = '400px';
+                    img.style.margin = '10px';
+                    container.appendChild(img);
+                });
+            })
+            .catch(err => {
+                console.error(err);
+                alert("上传或转换失败，请检查控制台错误信息");
+            });
+    }
+</script>
+</body>
+</html>
+
+
