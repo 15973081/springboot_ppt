@@ -62,7 +62,7 @@ public class PptController {
                         XSLFTextShape textShape = (XSLFTextShape) shape;
                         String text = textShape.getText();
                         if (text != null && !text.trim().isEmpty()) {
-                            textContent.append(text.trim()).append("\n");
+                            textContent.append(text.trim()).append("\n"); //  累加
                         }
                     }
                 }
