@@ -11,7 +11,8 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 @RestController
@@ -58,13 +59,7 @@ public class PptController {
                 // ---------- ① 提取文字 ----------
                 StringBuilder textContent = new StringBuilder();
                 for (XSLFShape shape : slide.getShapes()) {
-                    if (shape instanceof XSLFTextShape) {
-                        XSLFTextShape textShape = (XSLFTextShape) shape;
-                        String text = textShape.getText();
-                        if (text != null && !text.trim().isEmpty()) {
-                            textContent.append(text.trim()).append("\n"); //  累加
-                        }
-                    }
+                    extractText(shape, textContent); // 递归提取所有文字
                 }
 
                 // ---------- ② 渲染为图片 ----------
@@ -72,6 +67,8 @@ public class PptController {
                 Graphics2D graphics = img.createGraphics();
                 graphics.setPaint(Color.WHITE);
                 graphics.fill(new Rectangle2D.Float(0, 0, pgsize.width, pgsize.height));
+                graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 slide.draw(graphics);
                 graphics.dispose();
 
@@ -82,6 +79,12 @@ public class PptController {
                     result.add(new PptPage(base64, textContent.toString().trim()));
                 }
 
+                // 打印调试信息
+                System.out.println("第 " + idx + " 页文字内容：\n" + textContent.toString().trim());
+                System.out.println("第 " + idx + " 页图片Base64前100字符：\n" +
+                        (result.get(result.size() - 1).getImageBase64().length() > 100 ?
+                                result.get(result.size() - 1).getImageBase64().substring(0, 100) + "..." :
+                                result.get(result.size() - 1).getImageBase64()));
                 idx++;
             }
         } catch (IOException e) {
@@ -92,5 +95,33 @@ public class PptController {
 
         System.out.println("转换完成，共 " + result.size() + " 页");
         return result;
+    }
+
+    /**
+     * 递归提取幻灯片中所有文字，包括文本框、表格、组合形状
+     */
+    private void extractText(XSLFShape shape, StringBuilder sb) {
+        if (shape instanceof XSLFTextShape) {
+            XSLFTextShape textShape = (XSLFTextShape) shape;
+            String text = textShape.getText();
+            if (text != null && !text.trim().isEmpty()) {
+                sb.append(text.trim()).append("\n");
+            }
+        } else if (shape instanceof XSLFGroupShape) {
+            XSLFGroupShape group = (XSLFGroupShape) shape;
+            for (XSLFShape s : group.getShapes()) {
+                extractText(s, sb); // 递归处理组合形状
+            }
+        } else if (shape instanceof XSLFTable) {
+            XSLFTable table = (XSLFTable) shape;
+            for (XSLFTableRow row : table.getRows()) {
+                for (XSLFTableCell cell : row.getCells()) {
+                    String text = cell.getText();
+                    if (text != null && !text.trim().isEmpty()) {
+                        sb.append(text.trim()).append("\n");
+                    }
+                }
+            }
+        }
     }
 }
