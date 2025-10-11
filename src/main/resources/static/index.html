@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>PPT 转图片</title>
+    <title>PPT 转 图片 + 文字</title>
 </head>
 <body>
-<h1>上传 PPT 转图片</h1>
-<input type="file" id="pptFile">
-<button onclick="uploadPpt()">上传转换</button>
+<h1>上传 PPT 转 图片 + 文字</h1>
 
-<div id="images"></div>
+<input type="file" id="pptFile">
+<button onclick="uploadPpt()">上传并转换</button>
+
+<div id="output"></div>
 
 <script>
     function uploadPpt() {
@@ -22,25 +23,30 @@
         const formData = new FormData();
         formData.append('file', file);
 
-        fetch('/api/ppt/toImage', {
+        // 调用后端接口
+        fetch('/api/ppt/toImageAndText', {
             method: 'POST',
             body: formData
         })
             .then(res => res.json())
             .then(data => {
-                const container = document.getElementById('images');
-                container.innerHTML = '';
-                data.forEach(base64Img => {
-                    const img = document.createElement('img');
-                    img.src = base64Img; // 直接使用 Base64 字符串
-                    img.style.width = '400px';
-                    img.style.margin = '10px';
-                    container.appendChild(img);
+                const output = document.getElementById('output');
+                output.innerHTML = '';
+
+                data.forEach((page, index) => {
+                    const pageDiv = document.createElement('div');
+                    pageDiv.innerHTML = `
+                        <h3>第 ${index + 1} 页</h3>
+                        <img src="${page.imageBase64}" width="400"><br>
+                        <pre>${page.text || '(此页无文字)'}</pre>
+                        <hr>
+                    `;
+                    output.appendChild(pageDiv);
                 });
             })
             .catch(err => {
                 console.error(err);
-                alert("上传或转换失败，请检查控制台错误信息");
+                alert("上传或转换失败");
             });
     }
 </script>
